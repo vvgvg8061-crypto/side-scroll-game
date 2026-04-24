@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>スマホ対応 横スクロールゲーム</title>
+<style>
+  body { margin: 0; background: #111; touch-action: manipulation; }
+  canvas { display: block; margin: auto; background: #222; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// 画面サイズにフィット
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const img = new Image();
+img.src = '1000138606.png'; // 同じフォルダに置く
+
+let player = {
+  x: 80,
+  y: 0,
+  w: 48,
+  h: 48,
+  vy: 0,
+  jumping: false
+};
+
+let gravity = 0.6;
+let groundY = () => canvas.height - 80;
+let obstacles = [];
+
+function spawnObstacle() {
+  obstacles.push({ x: canvas.width, y: groundY() - 30, w: 30, h: 30 });
+}
+setInterval(spawnObstacle, 1800);
+
+// 入力（PC + スマホ）
+let jumpPressed = false;
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') jumpPressed = true;
+});
+
+document.addEventListener('touchstart', () => {
+  jumpPressed = true;
+});
+
+function update() {
+  if (jumpPressed && !player.jumping) {
+    player.vy = -12;
+    player.jumping = true;
+  }
+  jumpPressed = false;
+
+  player.vy += gravity;
+  player.y += player.vy;
+
+  if (player.y >= groundY() - player.h) {
+    player.y = groundY() - player.h;
+    player.vy = 0;
+    player.jumping = false;
+  }
+
+  obstacles.forEach(o => o.x -= 6);
+  obstacles = obstacles.filter(o => o.x > -50);
+
+  obstacles.forEach(o => {
+    if (player.x < o.x + o.w &&
+        player.x + player.w > o.x &&
+        player.y < o.y + o.h &&
+        player.y + player.h > o.y) {
+      alert('ゲームオーバー');
+      location.reload();
+    }
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 地面
+  ctx.fillStyle = '#444';
+  ctx.fillRect(0, groundY(), canvas.width, 80);
+
+  // プレイヤー
+  if (img.complete) {
+    ctx.drawImage(img, 0, 0, 48, 48, player.x, player.y, player.w, player.h);
+  } else {
+    ctx.fillStyle = 'white';
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+  }
+
+  // 障害物
+  ctx.fillStyle = 'red';
+  obstacles.forEach(o => {
+    ctx.fillRect(o.x, o.y, o.w, o.h);
+  });
+
+  // UI
+  ctx.fillStyle = 'white';
+  ctx.font = '16px sans-serif';
+  ctx.fillText('タップでジャンプ', 20, 30);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+img.onload = () => loop();
+if (img.complete) loop();
+</script>
+</body>
+</html>
